@@ -22,7 +22,7 @@ class CrawlInput(BaseModel):
 
     start_urls: list[Url] = Field(min_length=1, max_length=100)
     allowed_domains: list[str] = Field(default_factory=list, max_length=30)
-    mode: Literal["http", "browser"] = "http"
+    mode: Literal["http"] = "http"
     max_pages: int = Field(10, ge=1, le=MAX_CRAWL_REQUESTS)
     max_requests: int | None = Field(None, ge=1, le=MAX_CRAWL_REQUESTS)
     max_depth: int = Field(1, ge=0, le=20)

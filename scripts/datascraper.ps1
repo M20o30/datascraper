@@ -8,7 +8,6 @@ try {
     if (Test-Path .tools/python) {
         $env:UV_PYTHON_INSTALL_DIR = Join-Path $ProjectRoot '.tools/python'
         $env:UV_CACHE_DIR = Join-Path $ProjectRoot '.tools/uv-cache'
-        $env:PLAYWRIGHT_BROWSERS_PATH = Join-Path $ProjectRoot '.tools/playwright'
     }
     $LocalNode = Get-ChildItem -Path .tools -Directory -Filter 'node-v*-win-*' -ErrorAction SilentlyContinue |
         Sort-Object Name -Descending | Select-Object -First 1
@@ -23,7 +22,6 @@ try {
     switch ($Command) {
         'setup' {
             Invoke-ProjectCommand $UvPath @('sync', '--locked')
-            Invoke-ProjectCommand $UvPath @('run', '--locked', 'playwright', 'install', 'chromium')
             Invoke-ProjectCommand 'npm.cmd' @('--prefix', 'frontend', 'ci', '--no-fund')
             Invoke-ProjectCommand 'npm.cmd' @('--prefix', 'frontend', 'run', 'build')
         }

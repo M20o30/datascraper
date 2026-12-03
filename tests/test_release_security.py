@@ -32,3 +32,17 @@ def test_backup_uses_supported_compression(tmp_path):
         response = client.post("/api/datasets/verify", content=stream.getvalue())
         assert response.status_code == 422
         assert "stored or deflated" in response.json()["detail"]
+
+def test_http_release_scope(tmp_path):
+    with TestClient(create_app(tmp_path), base_url="http://127.0.0.1:8000") as client:
+        library = client.get("/api/actors").raise_for_status().json()
+        builtins = [actor for actor in library if actor["origin"] == "built_in"]
+        assert len(builtins) == 7
+        for actor in builtins:
+            assert actor["modes"] == ["http"]
+            response = client.post("/api/jobs", json={
+                "actor_id": actor["id"],
+                "input": {"start_urls": ["https://example.org"], "mode": "browser"},
+            })
+            assert response.status_code == 422
+            assert client.get(f"/api/actors/{actor['id']}/schema").status_code == 200

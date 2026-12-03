@@ -21,7 +21,6 @@ import httpx
 import pytest
 import uvicorn
 from fastapi.testclient import TestClient
-from playwright.sync_api import expect, sync_playwright
 
 from datascraper.api import create_app
 from datascraper.network import (
@@ -453,6 +452,7 @@ def test_product_falls_back_to_microdata_and_custom_selectors(client, source):
     assert (record["name"], record["price"]) == ("Book 0", "12.35")
 
 
+@pytest.mark.skip(reason="Browser automation is withheld from v1.0.0")
 def test_browser_renders_javascript(client, source, monkeypatch):
     if Path(".tools/playwright").is_dir():
         monkeypatch.setenv("PLAYWRIGHT_BROWSERS_PATH", os.path.abspath(".tools/playwright"))
@@ -461,6 +461,7 @@ def test_browser_renders_javascript(client, source, monkeypatch):
     assert records(client, job)[0]["text"] == "Rendered fixture"
 
 
+@pytest.mark.skip(reason="Browser automation is withheld from v1.0.0")
 def test_browser_scrolls_before_waiting_for_lazy_content(client, source, monkeypatch):
     if Path(".tools/playwright").is_dir():
         monkeypatch.setenv("PLAYWRIGHT_BROWSERS_PATH", os.path.abspath(".tools/playwright"))
@@ -1241,6 +1242,7 @@ def test_local_searxng_unavailable_other_actors_continue(client, source, monkeyp
         assert poll(client, create_job(client, source, "/product", max_pages=1))["status"] == "COMPLETED"
 
 
+@pytest.mark.skip(reason="Browser automation is withheld from v1.0.0")
 def test_marketplace_browser_scroll_collects_lazy_listing(client, source, monkeypatch):
     if Path(".tools/playwright").is_dir():
         monkeypatch.setenv("PLAYWRIGHT_BROWSERS_PATH", os.path.abspath(".tools/playwright"))
@@ -1474,7 +1476,10 @@ def test_keyword_template_executes_with_optional_searxng(tmp_path, local_searxng
         assert [item["url"] for item in records(client, job)] == ["https://sqlite.org/"]
 
 
+@pytest.mark.skip(reason="Browser automation is withheld from v1.0.0")
 def test_dashboard_collection_and_download(tmp_path, source, monkeypatch):
+    from playwright.sync_api import expect, sync_playwright
+
     if not Path("frontend/dist/index.html").is_file():
         pytest.skip("Build the production dashboard before its end-to-end test")
     if Path(".tools/playwright").is_dir():

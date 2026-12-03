@@ -4,8 +4,8 @@ DataScraper is a local-first web data collection platform for authorized sources
 
 ## First release scope
 
-- Collect HTML over HTTP or Playwright Chromium, extract structured product data or CSS-selected fields, discover URLs, collect image references or validated downloads, and read authorized JSON APIs.
-- Reuse a saved configuration or share a portable JSON template for a built-in Actor. Settings such as authorized session files and credentials stay local.
+- Collect HTML over HTTP, extract structured product data or CSS-selected fields, discover URLs, collect image references or validated downloads, and read authorized JSON APIs.
+- Reuse a saved configuration or share a portable JSON template for a built-in Actor. Credentials and authorization settings stay local.
 - View progress, cancel and resume jobs, and export datasets as JSON, JSONL or CSV. Dataset ZIP backups support verification and restoration.
 - Run optional loopback SearXNG for keyword discovery. Review candidate URLs before passing them to collection Actors.
 - Extend the installed application with explicitly enabled trusted Python Actors. The reference Quote Collector demonstrates registry, schema, execution and dataset integration. [Developer contract](ACTOR_DEVELOPMENT.md)

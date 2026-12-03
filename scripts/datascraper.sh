@@ -5,7 +5,6 @@ cd "$(dirname "$0")/.."
 case "${1:-start}" in
   setup)
     uv sync --locked
-    uv run --locked playwright install chromium
     npm --prefix frontend ci --no-fund
     npm --prefix frontend run build
     ;;

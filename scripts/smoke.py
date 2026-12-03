@@ -9,7 +9,7 @@ import httpx
 def smoke():
     with httpx.Client(base_url="http://127.0.0.1:8000", trust_env=False) as client:
         client.get("/api/health").raise_for_status()
-        for site, mode in (("https://books.toscrape.com/", "http"), ("https://quotes.toscrape.com/", "browser")):
+        for site, mode in (("https://books.toscrape.com/", "http"), ("https://quotes.toscrape.com/", "http")):
             response = client.post("/api/jobs", json={
                 "actor_id": "website", "dataset_name": "Practice site smoke test",
                 "input": {"start_urls": [site], "mode": mode, "max_pages": 1, "max_depth": 0},

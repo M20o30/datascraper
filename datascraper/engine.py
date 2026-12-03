@@ -1,7 +1,6 @@
 """Run Actors through Crawlee's shared request lifecycle."""
 
 import asyncio
-import json
 import logging
 import os
 from collections import Counter
@@ -17,7 +16,7 @@ from bs4 import BeautifulSoup
 from crawlee import ConcurrencySettings, Request
 from crawlee._utils.robots import RobotsTxtFile
 from crawlee.configuration import Configuration
-from crawlee.crawlers import BeautifulSoupCrawler, HttpCrawler, PlaywrightCrawler
+from crawlee.crawlers import BeautifulSoupCrawler, HttpCrawler
 from crawlee.crawlers._beautifulsoup._beautifulsoup_parser import BeautifulSoupParser
 from crawlee.errors import (
     HttpClientStatusCodeError,
@@ -98,30 +97,6 @@ def request_enricher(config: CrawlInput):
     return prepare
 
 
-def browser_state(name: str | None, policy: DestinationPolicy) -> dict | None:
-    if not name:
-        return None
-    directory = os.environ.get("DATASCRAPER_SESSION_DIR")
-    if not directory:
-        raise ValueError("Set DATASCRAPER_SESSION_DIR to use authorized browser sessions")
-    root = Path(directory).resolve()
-    path = root / f"{name}.json"
-    if path.resolve().parent != root or not path.is_file() or path.stat().st_size > 2 * 1024 * 1024:
-        raise ValueError("Browser session is missing or outside the configured session directory")
-    data = json.loads(path.read_text(encoding="utf-8"))
-    if not isinstance(data, dict):
-        raise TypeError("Browser session must be a Playwright storage-state object")
-    cookies = [item for item in data.get("cookies", []) if item.get("domain", "").lower().lstrip(".") in policy.hosts]
-    origins = []
-    for item in data.get("origins", []):
-        try:
-            policy.validate(item.get("origin", ""))
-        except DestinationDenied:
-            continue
-        origins.append(item)
-    return {"cookies": cookies, "origins": origins}
-
-
 class BoundedStream(httpx2.AsyncByteStream):
     def __init__(self, stream: httpx2.AsyncByteStream):
         self.stream = stream
@@ -193,6 +168,8 @@ async def run_actor(
     state: CrawlState | None = None,
     check_space: Callable[[int], None] | None = None,
 ) -> bool:
+    if config.mode != "http":
+        raise ValueError("Browser collection is unavailable in this release")
     policy = collection_policy(actor, config, fixture_origin, use_upstream=True)
     local_search = policy.searxng_port is not None
     scoped_hosts = config.scoped_image_hosts if isinstance(config, MarketplaceInput) else frozenset()
@@ -242,7 +219,7 @@ async def run_actor(
             kvs = await KeyValueStore.open(configuration=configuration, storage_client=storage_client)
             resources.push_async_callback(kvs.drop)
             resources.push_async_callback(throttler.drop)
-        proxy_url, browser_proxy = await resources.enter_async_context(
+        proxy_url, _ = await resources.enter_async_context(
             egress_proxy(policy, allow_post=local_search or isinstance(config, JsonApiInput) and config.method == "POST")
         )
         client_options = {
@@ -274,20 +251,7 @@ async def run_actor(
                 min_concurrency=1, desired_concurrency=1, max_concurrency=config.concurrency,
             ), "_logger": logger,
         }
-        if config.mode == "browser":
-            crawler = PlaywrightCrawler(
-                **options, fingerprint_generator=None, browser_type="chromium", headless=config.browser_headless,
-                use_incognito_pages=True, navigation_timeout=timeout,
-                browser_launch_options={
-                    "proxy": browser_proxy, "chromium_sandbox": os.environ.get("DATASCRAPER_CHROMIUM_SANDBOX") == "1",
-                    "args": ["--disable-quic", "--force-webrtc-ip-handling-policy=disable_non_proxied_udp"],
-                },
-                browser_new_context_options={
-                    "service_workers": "block", "accept_downloads": False, "user_agent": USER_AGENT,
-                    "storage_state": browser_state(config.browser_session, policy),
-                }, goto_options={"wait_until": "domcontentloaded"},
-            )
-        elif actor.media_types:
+        if actor.media_types:
             crawler = HttpCrawler(**options, navigation_timeout=timeout)
         else:
             crawler = BeautifulSoupCrawler(**options, parser="lxml", navigation_timeout=timeout)
@@ -321,24 +285,6 @@ async def run_actor(
             if robots and not robots.is_allowed(url, USER_AGENT):
                 raise HttpClientStatusCodeError("Disallowed by robots.txt for DataScraper", 470)
             await wait_domain(url, robots.get_crawl_delay(USER_AGENT) if robots else None)
-            if config.mode == "browser":
-                async def filter_route(route):
-                    try:
-                        policy.validate(route.request.url)
-                    except DestinationDenied:
-                        await route.abort("blockedbyclient")
-                        return
-                    if route.request.method not in {"GET", "HEAD"} or route.request.resource_type == "media":
-                        await route.abort("blockedbyclient")
-                        return
-                    await route.continue_()
-
-                await context.page.context.route("**/*", filter_route)
-
-                async def close_socket(socket):
-                    await socket.close()
-
-                await context.page.context.route_web_socket("**/*", close_socket)
 
         assigned_images: dict[str, int] = {}
         assigned_bytes = state.store.job_image_bytes(state.job) if state and staged and config.download_images else 0
@@ -513,8 +459,8 @@ async def run_actor(
         @crawler.router.default_handler
         async def extract(context):
             url = policy.validate(context.request.loaded_url or context.request.url)
-            response = context.response if config.mode == "browser" else context.http_response
-            status = response.status if config.mode == "browser" else response.status_code
+            response = context.http_response
+            status = response.status_code
             mime = response.headers.get("content-type", "").split(";", 1)[0].strip().lower()
             if local_search and 300 <= status < 400:
                 raise HttpClientStatusCodeError("Local SearXNG redirected the search request", 470)
@@ -525,20 +471,10 @@ async def run_actor(
                 raise HttpClientStatusCodeError("Source returned an unsupported content type", 415)
             body = None
             if mime not in HTML_TYPES:
-                body = await response.body() if config.mode == "browser" else context.parsed_content
+                body = context.parsed_content
                 if len(body) > MAX_DOCUMENT:
                     raise HttpClientStatusCodeError("Response exceeded the document limit", 413)
                 soup = BeautifulSoup("", "lxml")
-            elif config.mode == "browser":
-                for _ in range(config.scroll_steps):
-                    await context.page.evaluate("window.scrollTo(0, document.documentElement.scrollHeight)")
-                    await context.page.wait_for_timeout(config.scroll_wait_ms)
-                if config.wait_for_selector:
-                    await context.page.locator(config.wait_for_selector).first.wait_for(timeout=8000)
-                document = await context.page.content()
-                if len(document.encode()) > MAX_DOCUMENT:
-                    raise HttpClientStatusCodeError("Rendered HTML exceeded the document limit", 413)
-                soup = BeautifulSoup(document, "lxml")
             elif actor.media_types:
                 soup = await BeautifulSoupParser().parse(response)
             else:

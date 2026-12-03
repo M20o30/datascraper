@@ -7,11 +7,10 @@ license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.13,<3.14"
 dependencies = [
-    "crawlee[beautifulsoup,httpx,playwright]==1.11.2",
+    "crawlee[beautifulsoup,httpx]==1.11.2",
     "fastapi>=0.115,<1",
     "httpx>=0.28,<1",
     "packaging>=24,<27",
-    "playwright==1.65.3",
     "psutil>=7,<8",
     "uvicorn>=0.34,<1",
 ]

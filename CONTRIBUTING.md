@@ -6,7 +6,6 @@ Before preparing a pull request, run the same checks as CI.
 
 ```sh
 uv sync --locked
-uv run playwright install chromium
 npm --prefix frontend ci --no-audit --no-fund
 npm --prefix frontend run build
 uv run ruff check .

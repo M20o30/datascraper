@@ -8,13 +8,12 @@ Open a terminal in a fresh checkout of the reviewed source. Use one checkout and
 
 ```sh
 uv sync --locked
-uv run playwright install chromium
 npm --prefix frontend ci --no-audit --no-fund
 npm --prefix frontend run build
 uv run python -m datascraper
 ```
 
-These commands work in PowerShell and Bash. The repository selects Python 3.13. On Linux, Chromium also needs distribution libraries. On a fresh Playwright-supported Ubuntu host, install them with `uv run playwright install --with-deps chromium` after reviewing the OS package changes. Minimal Debian-based environments may also need `libatomic1` for the Playwright driver. See the [Playwright browser installation guide](https://playwright.dev/python/docs/browsers).
+These commands work in PowerShell and Bash. The repository selects Python 3.13. Build the frontend with Node.js 24.23.0 or a current patched Node.js 24 release. After the build, the Python server serves the dashboard without a separate Node.js runtime. v1.0.0 supports HTTP collection. Browser rendering and browser sessions are withheld.
 
 Open [the dashboard](http://127.0.0.1:8000/) and check [the health endpoint](http://127.0.0.1:8000/api/health). Stop the foreground process with Ctrl+C. SearXNG and custom Python Actors are optional. To install the reference Actor, follow the [package instructions](examples/community/quote-collector/README.md).
 
@@ -36,7 +35,6 @@ If port 8000 is occupied, stop the competing process or set `DATASCRAPER_DOCKER_
 | Symptom | Check |
 | --- | --- |
 | Dashboard assets missing | Run the locked npm install and frontend build again from the checkout. Verify `frontend/dist/index.html` exists and restart the app. |
-| Browser jobs report `TargetClosedError` or a missing browser executable | Run `uv run playwright install chromium` as the same user as the application. On Linux, check the OS dependencies. See the [Playwright system requirements](https://playwright.dev/python/docs/intro#system-requirements). |
 | UI or API unreachable | Visit `http://127.0.0.1:8000/api/health`, check the foreground log or `docker compose logs datascraper` and verify the port is available. Use loopback access. |
 | A new instance shows no datasets | Verify `DATASCRAPER_STORAGE` or the Compose project and volume selection. The source default is `storage/` under the current working directory. Use an explicit private path for independent instances. |
 | Source returns a block, timeout, or no rows | Read **Jobs → Log**, check the source permissions and robots directives, and verify selectors with a small authorized sample. Respect a source's block and rate limit. |

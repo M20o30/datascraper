@@ -24,7 +24,7 @@ The Windows application can use a private SearXNG instance in Ubuntu on WSL 2. T
 
 **Schemas.** The Actor schema endpoint generates JSON Schema from the registered Pydantic model. The API validates job, preview, preset and schedule inputs through that model, and the worker revalidates stored job input. The dashboard builds forms from supported properties and uses JSON for object fields. Its renderer handles common scalar, enum and list inputs and has some Actor-specific controls. Nested references, unions and typed array items lack general form handling. A declared `Actor.output` is exposed as a schema; the persistence path does not apply that model to every Actor output. Product workflows apply their own validation. [Schema and input validation](datascraper/api.py) · [Worker](datascraper/jobs.py) · [Persistence](datascraper/storage.py)
 
-**Infrastructure reuse.** Registered third-party Actors can use the existing API and generated forms, Crawlee HTTP and Chromium execution, URL policy, job lifecycle, SQLite checkpoints, deduplication, datasets and exports. The generic contract is page-in and records, links and pagination out. Specialized behavior such as JSON POST credentials, image downloads and product staging is partly keyed to built-in model classes. An Actor that needs those capabilities currently depends on those models and their rules. [Crawler runner](datascraper/engine.py) · [Worker](datascraper/jobs.py) · [Persistence](datascraper/storage.py)
+**Infrastructure reuse.** Registered third-party Actors can use the existing API and generated forms, Crawlee HTTP execution, URL policy, job lifecycle, SQLite checkpoints, deduplication, datasets and exports. The generic contract is page-in and records, links and pagination out. Specialized behavior such as JSON POST credentials, image downloads and product staging is partly keyed to built-in model classes. An Actor that needs those capabilities currently depends on those models and their rules. [Crawler runner](datascraper/engine.py) · [Worker](datascraper/jobs.py) · [Persistence](datascraper/storage.py)
 
 ## Phase B · General-purpose collection templates
 
@@ -36,7 +36,7 @@ Completed. The [developer guide](ACTOR_DEVELOPMENT.md) specifies the shared extr
 
 ## Phase D · Installation, documentation and security
 
-Prepared the local candidate and performed clean Windows and Ubuntu installs, dashboard builds, Chromium jobs, reference Actor installations and storage checks. Verified Docker and named-volume persistence. Added local security hardening, Windows and Linux CI, bounded public demos, and operational and release documentation. The [readiness report](PUBLIC_RELEASE_READINESS.md) records tests, dependency and history audits, and the remaining publication decisions.
+Prepared the local candidate and performed clean Windows and Ubuntu installs, dashboard builds, Chromium jobs, reference Actor installations and storage checks. Verified Docker and named-volume persistence on the private candidate. The source release withholds Chromium execution. Added local security hardening, Windows and Linux CI, bounded public demos, and operational and release documentation. The [readiness report](PUBLIC_RELEASE_READINESS.md) records tests, dependency and history audits, and the remaining publication decisions.
 
 ## Phase E · GitHub release preparation
 

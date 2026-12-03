@@ -2,22 +2,22 @@
 
 DataScraper is a local-first platform for collecting data from authorized websites and APIs. Run a built-in Actor from the browser, save or share its configuration, and export the results from local SQLite storage. Developers can install trusted Python Actors to extend the platform.
 
-- **Collection** includes HTTP and Chromium, CSS selectors, structured product data, feed and sitemap discovery, JSON APIs, and image collection.
+- **Collection** uses HTTP for CSS selectors, structured product data, feed and sitemap discovery, JSON APIs, and image collection.
 - **Operations** include a persistent request queue, progress and logs, cancellation and resume, scheduled jobs, backups, and dataset exports.
-- **Architecture** combines a React dashboard with FastAPI, Crawlee, Playwright, and SQLite. [Architecture](ARCHITECTURE.md)
+- **Architecture** combines a React dashboard with FastAPI, Crawlee and SQLite. [Architecture](ARCHITECTURE.md)
 
 [Installation and troubleshooting](INSTALLATION.md) · [Actor examples](ACTOR_GUIDE.md) · [Developer guide](ACTOR_DEVELOPMENT.md) · [Security](SECURITY.md) · [Release readiness](PUBLIC_RELEASE_READINESS.md)
 
 ## Install and run
 
-Install uv and Node.js 24. The checkout pins Python 3.13.18 and locks the Python and frontend dependencies. The setup installs Chromium and builds the dashboard. The installation guide lists verified versions and platforms.
+Install uv and Node.js 24.23.0 or a current patched Node.js 24 release for the frontend build. The checkout pins Python 3.13.18 and locks the Python and frontend dependencies. Setup builds the dashboard. The Python service serves those files without a separate Node.js runtime. The installation guide lists verified versions and platforms.
 
 ```powershell
 .\scripts\datascraper.ps1 setup
 .\scripts\datascraper.ps1 start
 ```
 
-On Linux, use `sh scripts/datascraper.sh setup` and `sh scripts/datascraper.sh start`. See the [source installation guide](INSTALLATION.md#source-installation) for Chromium system libraries.
+On Linux, use `sh scripts/datascraper.sh setup` and `sh scripts/datascraper.sh start`. See the [source installation guide](INSTALLATION.md#source-installation) for setup and troubleshooting.
 
 Docker is optional. Run `docker compose up --build --wait` to start the same application and create a named data volume. The dashboard is at [127.0.0.1:8000](http://127.0.0.1:8000) in either setup. Use `docker compose stop` to stop the container while retaining its data. [Docker deployment](INSTALLATION.md#docker-compose)
 
@@ -34,7 +34,7 @@ Open **Jobs** to monitor counts and source restrictions, cancel queued or runnin
 ### Product and marketplace collection
 
 1. Choose **Listings and details** to enrich listing cards, or **Listings only** for prices and other fields available on the catalogue page. For a custom source, set the listing card CSS selector and listing card fields. For example, `{"name":{"selector":"h2"},"product_url":{"selector":"a[href]"},"price":{"selector":".price"}}` associates each card with its detail URL. Set the detail page CSS marker and detail field rules for sources that need selectors in addition to structured product metadata.
-2. Set a pagination selector or use the profile default. For a permitted JavaScript listing, use Browser mode with scroll steps and a suitable wait. Use **Starting page type** for strict listing or detail budgets on seed URLs. Auto mode classifies initial URLs as it reads them. The page limit counts successful documents, the crawl request limit counts terminal URL outcomes, and the record limit counts unique accepted products. Listing and detail limits also cap their routed URL stages. Retries, robots lookups and associated image transfers use the shared networking controls and are outside the product page counts.
+2. Set a pagination selector or use the profile default. Use a source that exposes its listing data in HTML or an authorized API. Use **Starting page type** for strict listing or detail budgets on seed URLs. Auto mode classifies initial URLs as it reads them. The page limit counts successful documents, the crawl request limit counts terminal URL outcomes, and the record limit counts unique accepted products. Listing and detail limits also cap their routed URL stages. Retries, robots lookups and associated image transfers use the shared networking controls and are outside the product page counts.
 3. Filter the final merged records by condition group, category, subcategory, location, currency, or price range. Add a currency when the same run covers sources with different currencies. `condition_group` groups new, used, refurbished, and unknown items. “Like new” and “open box” fall under used. The original condition, categories, location, dates, and price labels are retained when supplied. `price_type: advertised_listing` identifies the collection as asking-price data. A source may also supply an advertised pre-discount price.
 4. Set **Maximum images per product** and optionally enable downloads. When the source exposes an original or larger `srcset` candidate on selected images, the extractor prefers that URL. Set image size and per-job unique-content storage limits. Add any authorized image hostnames to **Allowed domains** along with the collection hosts. Each download association tracks its found URL, provenance, outcome and, when available, its local content-addressed path and SHA-256.
 5. The job shows listing pages, queued detail URLs, visits, extraction or access failures, and actual image progress. If a listing is available when a detail is blocked, missing, or outside a crawl budget, the record can be accepted with a `detail_status` that identifies the outcome. Inspect field completeness in **Datasets**. Use **Products + images ZIP** for metadata in `records.jsonl` alongside the downloaded files.
@@ -71,7 +71,7 @@ Search and Discovery can query a local SearXNG instance after you opt in. The ba
 
 | Actor | Configuration |
 | --- | --- |
-| Website Crawler | Enter starting URLs and select the fields to capture. Browser mode can scroll and wait for a CSS selector. |
+| Website Crawler | Enter starting URLs and select the fields to capture. The crawler reads the server response. |
 | Product Scraper | Choose automatic source profiles or supply selectors, product links and pagination. Set category filters and mapping as needed. |
 | CSS Selector Scraper | Provide an item container, named field selectors, and a pagination selector. Use **Sample preview** for a three-request, five-record run. |
 | Search and Discovery | Choose known URLs, HTML website search, sitemap, RSS/Atom, generic JSON search, or an authorized SearXNG endpoint. |
@@ -84,7 +84,6 @@ Save Actor inputs from the Actor form, then open **Automation** to load or dupli
 ### Credentials and networking
 
 - For an authorized HTTPS JSON endpoint, map header names to local environment variable names in **Credential environment references**. For example, `{"Authorization":"DATASCRAPER_SECRET_EXAMPLE"}` refers to the entire authorization header value stored in that environment variable. Requests use the configured value only for the original HTTPS endpoint origin.
-- Browser sessions can load authorized Playwright storage-state files from a private directory configured as `DATASCRAPER_SESSION_DIR`. Set the Actor's browser session name to the file name without `.json`. Keep that directory outside the repository and protect it with local filesystem permissions.
 - Configure an authorized HTTP or HTTPS CONNECT proxy through `DATASCRAPER_UPSTREAM_PROXY` when needed. HTTPS is required for proxy credentials. Destination checks and DNS pinning still apply. Settings shows whether a proxy is configured and leaves its address and credentials in the local environment.
 - Set page and request limits separately when failed requests should have their own budget. Settings caps page concurrency by mode, controls the timeout, minimum delay and log retention, and checks free space before a job starts.
 
@@ -104,7 +103,7 @@ Install a reviewed Python Actor package into the DataScraper environment, then a
 
 DataScraper is a single-user app with no account login. Keep the dashboard, API and search service private. Shared collection services check destinations and redirects, apply robots rules and enforce resource limits. A separately installed Actor is trusted Python and runs with the server process's privileges. [Security model and reporting](SECURITY.md)
 
-The platform runs one worker per storage directory. Browser rendering requires compatible Chromium and OS libraries. Extraction quality depends on the source's markup and permissions. Built-in Actor templates support portable JSON, and developer Actors use local presets. See the [release readiness report](PUBLIC_RELEASE_READINESS.md) for tested environments and remaining work.
+The platform runs one worker per storage directory. Browser rendering, scrolling, and storage-state sessions are withheld in v1.0.0. Use HTTP-accessible pages or authorized APIs. Extraction quality depends on the source's markup and permissions. Built-in Actor templates support portable JSON, and developer Actors use local presets. See the [release readiness report](PUBLIC_RELEASE_READINESS.md) for tested environments and remaining work.
 
 ## Contribute
 

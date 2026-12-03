@@ -16,7 +16,6 @@ from types import ModuleType
 import pytest
 import uvicorn
 from fastapi.testclient import TestClient
-from playwright.sync_api import expect, sync_playwright
 from pydantic import BaseModel
 from test_collection import poll, records
 
@@ -179,7 +178,7 @@ def test_external_actor_schema_job_dedup_and_export(actor_client, quote_site, qu
     monkeypatch.setitem(ACTORS, http_only.id, http_only)
     invalid_mode = {"actor_id": http_only.id, "input": {"start_urls": [quote_site[0]], "mode": "browser"}}
     response = actor_client.post("/api/jobs", json=invalid_mode)
-    assert response.status_code == 422 and "execution modes" in response.text
+    assert response.status_code == 422 and "http" in response.text
     job = poll(actor_client, start_quote_job(actor_client, quote_site, max_pages=2))
     assert job["status"] == "COMPLETED"
     assert job["metrics"]["duplicate_records"] == 1 and job["metrics"]["quotes_skipped"] == 1
@@ -227,7 +226,10 @@ def test_external_actor_cancel_disable_and_resume(actor_client, quote_site, quot
     assert [row["author"] for row in records(actor_client, resumed)] == ["Ada", "Sam"]
 
 
+@pytest.mark.skip(reason="Browser automation is withheld from v1.0.0")
 def test_external_actor_dashboard_runs_and_opens_dataset(tmp_path, quote_site, quote_actor, monkeypatch):
+    from playwright.sync_api import expect, sync_playwright
+
     if not Path("frontend/dist/index.html").is_file():
         pytest.skip("Build the production dashboard before its end-to-end test")
     app = create_app(tmp_path, fixture_origin=quote_site[1])

@@ -1,6 +1,6 @@
 # Develop a DataScraper Actor
 
-An Actor receives a collected `Page` and validated inputs, then returns records and optional follow-up URLs. DataScraper runs the existing Crawlee and Playwright pipeline and owns jobs, requests, datasets, and exports. Keep extraction independent of database and HTTP server internals.
+An Actor receives a collected `Page` and validated inputs, then returns records and optional follow-up URLs. DataScraper runs the existing Crawlee HTTP pipeline and owns jobs, requests, datasets, and exports. Keep extraction independent of database and HTTP server internals.
 
 ## Public contract
 
@@ -11,7 +11,7 @@ Import `Actor`, `CrawlInput`, `Extraction` and `Page` from `datascraper.actors`.
 | Identity and display | Give each Actor a stable ID of at most 30 characters. Start with a lowercase letter and use lowercase letters, digits and single hyphens between segments. Add a name, description, and a nonempty `sources` tuple. Changing an ID breaks existing references to it. |
 | Compatibility | Use PEP 440 for `version` and a version range in `requires_datascraper`, for example `>=1.0.0,<2`. The server skips incompatible declarations. Review and test any package that explicitly targeted the 0.1.x development line before enabling it on 1.x. |
 | Input | Extend `CrawlInput`, keeping its common fields and their meaning. Add typed fields with Pydantic `Field` and validators. The registry checks that the input model can generate an object JSON Schema with the common fields. The API validates new inputs, and the worker validates stored inputs again on execution. |
-| Execution | Define a short, synchronous `extract(page, config)` function that accepts both arguments positionally. Declare `modes` as a tuple containing `http`, `browser`, or both. Narrow the Pydantic `mode` field when your Actor has one mode so the dashboard offers the supported choice. The default media types are HTML. The existing `media_types` option can declare specific lowercase MIME types for other inputs. |
+| Execution | Define a short, synchronous `extract(page, config)` function that accepts both arguments positionally. Declare `modes=("http",)`. This release supports HTTP collection. The default media types are HTML. The existing `media_types` option can declare specific lowercase MIME types for other inputs. |
 | Page context | `page.url`, `page.status`, `page.mime`, parsed `page.soup` and `page.provenance()` describe the fetched document. Non-HTML responses can provide `page.body`. The `config` object contains the validated job settings. Treat these arguments as per-call inputs. |
 | Result | Return `Extraction([(identity, record), ...], links, pagination, diagnostics)`, supplying only the trailing fields you need. Use a stable, nonempty string identity and JSON-compatible record values. Include `page.provenance()` for source URL, canonical URL, HTTP status and timestamp. Same-job deduplication uses the identity. A Pydantic `output` model describes the row schema in the API. Validate or serialize against it in your extractor if you require strict row conformance at runtime. |
 
@@ -21,7 +21,7 @@ The loader warns about missing modules, malformed declarations, duplicate IDs an
 
 The server loads configured modules when the API process starts. It calls the extractor for each fetched document. A successful page saves records, follow-up URLs and a checkpoint together. The worker can revisit an uncommitted page after an interruption, so make extraction repeatable and derive identities from source content. Use the existing job controls for cancellation, resuming and retry. A synchronous extractor must return promptly because cancellation cannot preempt blocking Python inside the callback.
 
-Page, request, depth, concurrency, delay, response-size, disk and record limits come from the shared runner and settings. It applies destination, robots and browser subrequest rules to requests made through its own pipeline. Resolve follow-up URLs with `link_url` or `links` and return them to the runner. Keep temporary memory and per-page processing bounded. The public callback gives document and input context. Job IDs, worker locks, storage handles and lifecycle hooks are internal to the application.
+Page, request, depth, concurrency, delay, response-size, disk and record limits come from the shared runner and settings. It applies destination, redirect and robots rules to requests made through its own pipeline. Resolve follow-up URLs with `link_url` or `links` and return them to the runner. Keep temporary memory and per-page processing bounded. The public callback gives document and input context. Job IDs, worker locks, storage handles and lifecycle hooks are internal to the application.
 
 Use nonnegative integer values in `Extraction.diagnostics` with Actor-specific keys such as `quotes_skipped`. DataScraper aggregates them in job metrics from `GET /api/jobs/{id}`. The dashboard shows standard job progress and failure summaries. Use your module's Python logger for process-level messages and keep credentials, private URLs and response content out of logs. DataScraper owns the per-job event log.
 

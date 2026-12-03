@@ -42,7 +42,6 @@ def read_template(client: httpx.Client, name: str) -> dict:
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=8000)
-    parser.add_argument("--browser", action="store_true", help="Also collect one page in Chromium")
     parser.add_argument("--community", action="store_true", help="Also run the installed Community Quote Collector")
     parser.add_argument("--search", action="store_true", help="Also run keyword discovery against opted-in local SearXNG")
     parser.add_argument("--verify", type=Path, help="Verify a previous JSON report after restart without making source requests")
@@ -62,8 +61,6 @@ def main():
         else:
             saved = read_template(client, "structured-website.json")
             rows = [run_job(client, saved["actor_id"], saved["input"])]
-            if options.browser:
-                rows.append(run_job(client, "website", {"start_urls": [QUOTES], "mode": "browser"}))
             if options.community:
                 rows.append(run_job(client, "community-quotes", {"start_urls": [QUOTES]}))
             if options.search:

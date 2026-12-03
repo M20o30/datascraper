@@ -3,6 +3,8 @@ import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './style.css'
 
+const browserFields = new Set(["wait_for_selector", "browser_headless", "scroll_steps", "scroll_wait_ms", "browser_session"])
+
 type Actor = { id: string; name: string; description: string; version: string; modes: string[]; sources: string[]; verification: string; origin: 'built_in' | 'custom'; requires_datascraper: string }
 type Job = {
   id: string; actor_id: string; dataset_id: string; status: string; created_at: string
@@ -207,7 +209,7 @@ function ActorForm({ actor, onSubmit, close, preset, initial }: {
       <div className="form-grid">
         <label className="field"><span>Dataset name</span><input name="dataset_name" placeholder={actor.name} maxLength={100} defaultValue={preset?.dataset_name ?? ''} /></label>
         <label className="field"><span>Configuration name</span><input name="preset_name" maxLength={100} defaultValue={preset?.name ?? ''} /></label>
-        {Object.entries(properties).map(([name, field]) => {
+        {Object.entries(properties).filter(([name]) => !browserFields.has(name)).map(([name, field]) => {
           const isRequired = required.includes(name)
           const fieldType = field.type ?? field.anyOf?.[0]?.type
           const multiline = fieldType === 'object' || name === 'start_urls'

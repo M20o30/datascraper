@@ -108,7 +108,7 @@ class Actor:
     extract: Callable[[Page, CrawlInput], Extraction]
     sources: tuple[str, ...]
     output: type[BaseModel] | None = None
-    modes: tuple[str, ...] = ("http", "browser")
+    modes: tuple[str, ...] = ("http",)
     media_types: tuple[str, ...] = ()
     verification: str = "tested"
     version: str = "1.0.0"
@@ -167,6 +167,8 @@ def _validate_registration(actor: object, registry: dict[str, Actor]) -> None:
     if (not isinstance(actor.modes, tuple) or not actor.modes or any(mode not in ("http", "browser") for mode in actor.modes)
             or len(set(actor.modes)) != len(actor.modes)):
         raise InvalidActor("modes must be a tuple of distinct http or browser values")
+    if actor.modes != ("http",):
+        raise InvalidActor("This release supports HTTP Actor execution only")
     if not isinstance(actor.media_types, tuple) or any(
         not isinstance(value, str) or (value != "application/*+json" and not MEDIA_TYPE.fullmatch(value))
         for value in actor.media_types
