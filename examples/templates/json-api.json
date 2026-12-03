@@ -1,0 +1,16 @@
+{
+  "format": "datascraper.actor-config",
+  "version": 1,
+  "configuration": {
+    "name": "Read one example API post",
+    "actor_id": "json-api",
+    "input": {
+      "start_urls": ["https://jsonplaceholder.typicode.com/posts/1"],
+      "field_map": {"post_id": "id", "title": "title", "writer_id": "userId"},
+      "identity_path": "id",
+      "max_pages": 1,
+      "max_records": 1,
+      "request_delay": 2
+    }
+  }
+}

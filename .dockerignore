@@ -1,0 +1,21 @@
+# Include only files used by the DataScraper image.
+**
+!Dockerfile
+!.python-version
+!pyproject.toml
+!uv.lock
+!README.md
+!LICENSE
+!THIRD_PARTY_NOTICES.md
+!datascraper/
+datascraper/**
+!datascraper/*.py
+!frontend/
+frontend/**
+!frontend/index.html
+!frontend/package.json
+!frontend/package-lock.json
+!frontend/tsconfig.json
+!frontend/vite.config.ts
+!frontend/src/
+!frontend/src/**

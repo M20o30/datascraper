@@ -1,0 +1,15 @@
+{
+  "format": "datascraper.actor-config",
+  "version": 1,
+  "configuration": {
+    "name": "Discover from a supplied URL",
+    "actor_id": "discovery",
+    "input": {
+      "start_urls": ["https://quotes.toscrape.com/"],
+      "provider": "urls",
+      "max_pages": 1,
+      "max_records": 1,
+      "request_delay": 2
+    }
+  }
+}

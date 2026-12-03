@@ -1,0 +1,17 @@
+{
+  "format": "datascraper.actor-config",
+  "version": 1,
+  "configuration": {
+    "name": "Book cover URLs",
+    "actor_id": "images",
+    "input": {
+      "start_urls": ["https://books.toscrape.com/"],
+      "download_images": false,
+      "max_images_per_page": 3,
+      "max_depth": 0,
+      "max_pages": 1,
+      "max_records": 3,
+      "request_delay": 2
+    }
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "format": "datascraper.actor-config",
+  "version": 1,
+  "configuration": {
+    "name": "Books catalogue and details",
+    "actor_id": "product",
+    "input": {
+      "start_urls": ["https://books.toscrape.com/"],
+      "adapter": "books",
+      "start_url_type": "listing",
+      "collection_mode": "listing_and_detail",
+      "max_pages": 4,
+      "max_listing_requests": 1,
+      "max_detail_requests": 3,
+      "max_records": 3,
+      "request_delay": 2
+    }
+  }
+}

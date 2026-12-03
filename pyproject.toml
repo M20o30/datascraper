@@ -1,0 +1,29 @@
+[project]
+name = "datascraper"
+version = "1.0.0"
+description = "Self-hosted Actor-based web data collection"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "crawlee[beautifulsoup,httpx,playwright]==1.11.2",
+    "fastapi>=0.115,<1",
+    "httpx>=0.28,<1",
+    "packaging>=24,<27",
+    "playwright==1.65.3",
+    "psutil>=7,<8",
+    "uvicorn>=0.34,<1",
+]
+
+[dependency-groups]
+dev = ["pytest>=8,<10", "pytest-asyncio>=1,<2", "ruff>=0.12,<1"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 110

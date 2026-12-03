@@ -1,0 +1,16 @@
+{
+  "format": "datascraper.actor-config",
+  "version": 1,
+  "configuration": {
+    "name": "SQLite keyword discovery",
+    "actor_id": "discovery",
+    "input": {
+      "start_urls": ["http://127.0.0.1:8888/search"],
+      "provider": "searxng",
+      "query": "SQLite database",
+      "max_pages": 1,
+      "max_records": 3,
+      "request_delay": 4
+    }
+  }
+}

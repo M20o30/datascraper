@@ -1,0 +1,20 @@
+{
+  "format": "datascraper.actor-config",
+  "version": 1,
+  "configuration": {
+    "name": "Quotes and authors",
+    "actor_id": "css",
+    "input": {
+      "start_urls": ["https://quotes.toscrape.com/"],
+      "item_selector": ".quote",
+      "field_selectors": {
+        "quote": {"selector": ".text"},
+        "author": {"selector": ".author"}
+      },
+      "pagination_selector": "li.next a[href]",
+      "max_pages": 2,
+      "max_records": 12,
+      "request_delay": 2
+    }
+  }
+}

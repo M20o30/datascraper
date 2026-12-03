@@ -1,0 +1,16 @@
+{
+  "format": "datascraper.actor-config",
+  "version": 1,
+  "configuration": {
+    "name": "Quotes website crawl",
+    "actor_id": "website",
+    "input": {
+      "start_urls": ["https://quotes.toscrape.com/"],
+      "fields": ["title", "text", "links"],
+      "max_depth": 1,
+      "max_pages": 2,
+      "max_records": 2,
+      "request_delay": 2
+    }
+  }
+}

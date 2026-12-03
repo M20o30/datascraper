@@ -1,0 +1,19 @@
+services:
+  datascraper:
+    build: .
+    init: true
+    ports:
+      - "127.0.0.1:${DATASCRAPER_DOCKER_PORT:-8000}:8000"
+    shm_size: 512m
+    read_only: true
+    tmpfs:
+      - /tmp:mode=1777
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - datascraper-data:/data
+
+volumes:
+  datascraper-data:
